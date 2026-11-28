@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="tr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Serula Bowser · Bağlan</title>
+<style>
+:root{color-scheme:dark;font:17px/1.5 system-ui;background:#10192d;color:#f4f8ff}
+body{max-width:420px;margin:12vh auto;padding:24px}
+button{font:inherit;color:inherit;background:#47638c;border:1px solid #c1ddff88;border-radius:16px;min-height:48px;padding:10px 22px}
+</style>
+<h1>TV’ye bağlan</h1>
+<p id="status" role="status">TV’de bağlantıyı bir kez onayla. Bu telefon sonraki ziyaretlerde otomatik bağlanır.</p>
+<button id="retry" hidden>Tekrar bağlan</button>
+<script>
+const status = document.querySelector('#status');
+const retry = document.querySelector('#retry');
+let waiting = false;
+async function connect() {
+  if (waiting) return;
+  waiting = true;
+  retry.hidden = true;
+  try {
+    const response = await fetch('/pair', {method:'POST'});
+    if (response.status === 200) { location.replace('/'); return; }
+    if (response.status !== 202) throw new Error('TV’deki bekleyen isteği kapatıp tekrar dene.');
+    status.textContent = 'TV’de “Bağlan” seçeneğini onayla. Telefonun hatırlanacak.';
+    const deadline = Date.now() + 120000;
+    while (Date.now() < deadline) {
+      await new Promise(resolve => setTimeout(resolve, 1500));
+      const state = await fetch('/pair-status', {cache:'no-store'});
+      if (state.status === 200) { location.replace('/'); return; }
+      if (state.status !== 202) throw new Error('İstek onaylanmadı veya süresi doldu.');
+    }
+    throw new Error('Bağlantı isteğinin süresi doldu.');
+  } catch (error) {
+    status.textContent = error instanceof TypeError ? 'TV’ye ulaşılamıyor. Aynı ağa bağlı olduğunu kontrol et.' : error.message;
+    retry.hidden = false;
+  } finally { waiting = false; }
+}
+retry.onclick = connect;
+connect();
+</script>
+</html>

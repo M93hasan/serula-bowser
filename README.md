@@ -6,13 +6,13 @@ Kumandayla kullanılabilen Android TV tarayıcısı ve Media3 video oynatıcıs�
 
 [Serula-Bowser-debug.apk](https://raw.githubusercontent.com/M93hasan/serula-bowser/main/downloads/Serula-Bowser-debug.apk)
 
-Bu test sürümünü Android TV’ye yükleyebilirsin. APK imzası doğrulandı. iPhone ile QR eşleştirme ve video oynatma henüz gerçek cihazlarda test edilmedi.
+İndirme bağlantısındaki APK önceki test sürümüdür. Kaynak kodundaki 0.2.0 sürümü, kaydırma iyileştirmeleri, karekodsuz bağlantı, güncelleme düğmesi ve geçmiş ekranını içerir. Yeni APK’nin aynı imza anahtarıyla derlenmesi ve gerçek TV’de doğrulanması bekleniyor.
 
 ## iPhone (iOS) kumanda dosyası
 
 [iPhone kumanda HTML dosyasını indir](https://raw.githubusercontent.com/M93hasan/serula-bowser/main/app/src/main/assets/remote/index.html)
 
-Bu dosya iPhone için kumanda arayüzünün kaynak dosyasıdır; IPA uygulaması değildir. TV’yi kontrol etmek için Android TV uygulamasındaki **Telefon Bağla** QR kodunu iPhone ile okut ve Safari’de aç. HTML dosyası tek başına TV’ye bağlanmaz.
+Bu dosya iPhone için kumanda arayüzünün kaynak dosyasıdır; IPA uygulaması değildir. TV’yi kontrol etmek için Android TV uygulamasındaki **Telefon Kumandası** ekranında gösterilen adresi Safari’de aç. HTML dosyası tek başına TV’ye bağlanmaz.
 
 ## Etkileşimli ön gösterim
 
@@ -24,10 +24,16 @@ Android Studio’da bu klasörü aç. JDK 17 veya üstünü, Android SDK 35’i 
 
 ## Kullanım
 
-1. TV’de **Telefon Bağla** seçeneğini aç.
-2. Aynı ağdaki iPhone’un Kamera uygulamasıyla QR kodu okut ve Safari bağlantısına dokun. Kod iki dakika geçerli ve tek kullanımlık.
-3. Safari’de web adresi veya doğrudan video bağlantısı gönder, dokunmatik yüzeyle imleci yönet ya da oynatma düğmelerini kullan.
-4. TV’de **Bağlantıyı Kes** ile oturumu kapat. Kumanda bağlantısı yerel HTTP kullanır ve güvenilen kişisel ağ için tasarlanmıştır.
+1. TV ve telefonu aynı yerel ağa bağla. Uygulama açıldığında kumanda sunucusu başlar.
+2. **Telefon Kumandası** ekranındaki adresi telefonda aç ve ilk bağlantıyı TV’de onayla. Kayıtlı telefon, aynı tarayıcıdan aynı adrese sonraki ziyaretlerinde otomatik bağlanır. Tarayıcı verileri temizlenirse veya TV’nin IP adresi değişirse yeniden bağlantı gerekebilir.
+3. İmleç alanıyla imleci hareket ettir. Yanındaki kaydırma şeridini sürükleyerek sayfayı kaydır. Kaydırma modunda büyük yüzey de sayfayı kaydırır. Yukarı ve aşağı düğmelerine basılı tutulabilir.
+4. **Telefon Kumandası → Telefonu unut** kayıtlı telefonun yetkisini kaldırır. Yerel HTTP kumanda bağlantısını güvenilen kişisel ağda kullan.
+5. **Geçmiş** düğmesi ziyaretleri en yeniden eskiye listeler. Bir satırı seçerek siteyi yeniden açabilirsin.
+6. Ana ekranda **Güncellemeleri kontrol et** düğmesi yayınlanan APK’yi indirir ve sürüm, paket adı ve imzayı kontrol eder. Yeni sürüm varsa Android’in kurulum ekranı açılır. Gerekli yükleme izni TV’de kullanıcı tarafından verilir.
+
+## Yeni sürüm yayınlama
+
+Güncelleme kaynağı `downloads/Serula-Bowser-debug.apk` dosyasıdır. Her yeni sürümde `versionCode` artırılmalı, APK kurulu uygulamayla aynı anahtarla imzalanmalı ve bu dosya güncellenmelidir. Kaynak kodunun GitHub’a gönderilmesi APK’yi kendiliğinden derlemez. Güncelleme düğmesini içeren ilk sürüm TV’ye bir kez kurulmalıdır.
 
 MP4, M4V, MOV, MKV, WebM, MPEG-TS ve diğer desteklenen video dosyaları ile HLS, DASH ve SmoothStreaming bağlantıları dahili oynatıcıyla açılır. Dosyanın kodekleri TV’de desteklenmelidir. Bilinen uzantısı olmayan adresler web tarayıcısında açılır. Web sayfasındaki gömülü oynatıcıya erişim ve video kontrolü sayfanın yapısına bağlıdır.
 

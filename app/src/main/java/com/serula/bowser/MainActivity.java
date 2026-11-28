@@ -3,7 +3,6 @@ package com.serula.bowser;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.SharedPreferences;
-import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.StateListDrawable;
@@ -30,8 +29,6 @@ import androidx.media3.common.Player;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.ui.PlayerView;
-import com.google.zxing.BarcodeFormat;
-import com.google.zxing.qrcode.QRCodeWriter;
 import java.net.Inet4Address;
 import java.net.NetworkInterface;
 import java.util.Collections;
@@ -55,10 +52,12 @@ public final class MainActivity extends Activity {
     private long liveTarget = C.TIME_UNSET;
     private float pointerX, pointerY;
     private RemoteServer remote;
+    private AppUpdater updater;
     private AlertDialog pairingDialog;
+    private String remoteHost;
 
     private final Runnable checkpoint = new Runnable() {
-        @Override public void run() { saveProgress(); handler.postDelayed(this, 5000); }
+        @Override public void run() { saveProgress(); ensureRemote(); handler.postDelayed(this, 5000); }
     };
 
     @Override public void onCreate(Bundle state) {
@@ -98,8 +97,9 @@ public final class MainActivity extends Activity {
         });
         bar.addView(button("Aç", () -> open(address.getText().toString())));
         bar.addView(button("Ana ekran", this::showHome));
+        bar.addView(button("Geçmiş", this::showHistory));
         bar.addView(button("★", () -> command("favorite", "")));
-        pairButton = button("Telefon Bağla", this::pair);
+        pairButton = button("Telefon Kumandası", this::pair);
         bar.addView(pairButton);
         stage = new FrameLayout(this);
         chrome.addView(stage, new LinearLayout.LayoutParams(-1, 0, 1));
@@ -149,7 +149,9 @@ public final class MainActivity extends Activity {
         root.addView(cursor, new FrameLayout.LayoutParams(dp(15), dp(15)));
         cursor.setVisibility(View.GONE);
         setContentView(root);
+        updater = new AppUpdater(this);
         showHome();
+        ensureRemote();
         handler.postDelayed(checkpoint, 5000);
     }
 
@@ -203,6 +205,7 @@ public final class MainActivity extends Activity {
         address.setText("");
         home.removeAllViews();
         heading("Serula Bowser", 36);
+        home.addView(button("Güncellemeleri kontrol et", () -> updater.check()));
         heading("İzlemeye Devam Et", 20);
         progress.getAll().entrySet().stream().sorted((a,b) -> Long.compare(savedAt(b.getValue()), savedAt(a.getValue())))
             .limit(12).forEach(item -> home.addView(button(label(item.getKey()), () -> open(item.getKey()))));
@@ -223,6 +226,22 @@ public final class MainActivity extends Activity {
                 showHome();
             }).show()));
         address.requestFocus();
+    }
+
+    private void showHistory() {
+        java.util.List<java.util.Map.Entry<String, ?>> visits = new java.util.ArrayList<>(history.getAll().entrySet());
+        visits.sort((a, b) -> Long.compare((Long) b.getValue(), (Long) a.getValue()));
+        if (visits.isEmpty()) { message("Henüz ziyaret edilen bir site yok."); return; }
+        java.text.DateFormat format = java.text.DateFormat.getDateTimeInstance(
+            java.text.DateFormat.SHORT, java.text.DateFormat.SHORT);
+        String[] labels = new String[visits.size()];
+        for (int i = 0; i < visits.size(); i++) {
+            java.util.Map.Entry<String, ?> visit = visits.get(i);
+            labels[i] = label(visit.getKey()) + "\n" + format.format(new java.util.Date((Long) visit.getValue()));
+        }
+        new AlertDialog.Builder(this).setTitle("Geçmiş")
+            .setItems(labels, (dialog, position) -> open(visits.get(position).getKey()))
+            .setNegativeButton("Kapat", null).show();
     }
 
     private String label(String url) {
@@ -402,57 +421,85 @@ public final class MainActivity extends Activity {
 
     private void message(String text) { Toast.makeText(this, text, Toast.LENGTH_SHORT).show(); }
 
-    private void pair() {
-        if (remote != null) { unpair(); return; }
-        try {
-            String host = null;
-            for (NetworkInterface network : Collections.list(NetworkInterface.getNetworkInterfaces())) {
-                if (!network.isUp() || network.isLoopback()) continue;
-                for (java.net.InetAddress ip : Collections.list(network.getInetAddresses())) {
-                    if (ip instanceof Inet4Address && ip.isSiteLocalAddress()) {
-                        host = ip.getHostAddress();
-                        if (network.getName().startsWith("wlan")) break;
-                    }
+    private String localAddress() throws java.net.SocketException {
+        String fallback = null;
+        for (NetworkInterface network : Collections.list(NetworkInterface.getNetworkInterfaces())) {
+            if (!network.isUp() || network.isLoopback()) continue;
+            for (java.net.InetAddress ip : Collections.list(network.getInetAddresses())) {
+                if (ip instanceof Inet4Address && ip.isSiteLocalAddress()) {
+                    if (network.getName().startsWith("wlan")) return ip.getHostAddress();
+                    if (fallback == null) fallback = ip.getHostAddress();
                 }
-                if (host != null && network.getName().startsWith("wlan")) break;
             }
-            if (host == null) { message("TV’yi yerel ağa bağla."); return; }
-            String html;
-            try (java.io.InputStream input = getAssets().open("remote/index.html")) {
-                java.io.ByteArrayOutputStream buffer = new java.io.ByteArrayOutputStream();
-                byte[] bytes = new byte[4096];
-                for (int count; (count = input.read(bytes)) != -1;) buffer.write(bytes, 0, count);
-                html = buffer.toString("UTF-8");
-            }
-            remote = new RemoteServer(host, 8765, html, (cmd,value) -> handler.post(() -> command(cmd,value)));
-            remote.start();
-            com.google.zxing.common.BitMatrix bits = new QRCodeWriter().encode(remote.pairingUrl(), BarcodeFormat.QR_CODE, 420, 420);
-            Bitmap bitmap = Bitmap.createBitmap(bits.getWidth(), bits.getHeight(), Bitmap.Config.RGB_565);
-            int[] pixels = new int[bits.getWidth() * bits.getHeight()];
-            for (int y = 0; y < bits.getHeight(); y++)
-                for (int x = 0; x < bits.getWidth(); x++) pixels[y * bits.getWidth() + x] = bits.get(x,y) ? Color.BLACK : Color.WHITE;
-            bitmap.setPixels(pixels, 0, bits.getWidth(), 0, 0, bits.getWidth(), bits.getHeight());
-            ImageView image = new ImageView(this);
-            image.setImageBitmap(bitmap);
-            image.setAdjustViewBounds(true);
-            image.setMaxHeight(dp(260));
-            image.setContentDescription("iPhone eşleştirme QR kodu");
-            pairingDialog = new AlertDialog.Builder(this).setTitle("iPhone kamerasıyla QR kodu okut")
-                .setView(image).setNegativeButton("İptal", (d,w) -> unpair()).create();
-            pairingDialog.setOnCancelListener(d -> unpair());
-            pairingDialog.show();
-            RemoteServer waiting = remote;
-            handler.postDelayed(() -> { if (remote == waiting && pairingDialog != null) unpair(); }, 120_000);
-        } catch (Exception error) {
-            unpair();
-            message("Telefon bağlantısı başlatılamadı.");
+        }
+        return fallback;
+    }
+
+    private String asset(String name) throws java.io.IOException {
+        try (java.io.InputStream input = getAssets().open(name)) {
+            java.io.ByteArrayOutputStream buffer = new java.io.ByteArrayOutputStream();
+            byte[] bytes = new byte[4096];
+            for (int count; (count = input.read(bytes)) != -1;) buffer.write(bytes, 0, count);
+            return buffer.toString("UTF-8");
         }
     }
 
-    private void unpair() {
+    private void ensureRemote() {
+        try {
+            String host = localAddress();
+            if (host != null && host.equals(remoteHost) && remote != null) return;
+            stopRemote();
+            if (host == null) return;
+            RemoteServer server = new RemoteServer(host, 8765, asset("remote/index.html"),
+                asset("remote/connect.html"), getSharedPreferences("remote", MODE_PRIVATE),
+                (cmd,value) -> handler.post(() -> command(cmd,value)));
+            server.start();
+            remote = server;
+            remoteHost = host;
+        } catch (Exception error) {
+            stopRemote();
+        }
+    }
+
+    private void pair() {
+        ensureRemote();
+        if (remote == null) { message("TV’yi ve telefonu aynı yerel ağa bağla."); return; }
+        new AlertDialog.Builder(this).setTitle("Telefon Kumandası")
+            .setMessage("Telefonda bu adresi aç:\n\n" + remote.address()
+                + "\n\nİlk bağlantıyı TV’de onayla. Aynı tarayıcıdaki sonraki ziyaretlerde telefon otomatik bağlanır.")
+            .setPositiveButton("Tamam", null)
+            .setNegativeButton("Telefonu unut", (d,w) -> {
+                if (remote != null) remote.forget();
+                if (pairingDialog != null) { pairingDialog.dismiss(); pairingDialog = null; }
+                cursor.setVisibility(View.GONE);
+                message("Kayıtlı telefonun bağlantısı kaldırıldı.");
+            }).show();
+    }
+
+    private void confirmPhone(String token) {
+        if (remote == null) return;
+        RemoteServer server = remote;
+        if (pairingDialog != null) pairingDialog.dismiss();
+        AlertDialog dialog = new AlertDialog.Builder(this).setTitle("Telefon bağlantısı")
+            .setMessage("Aynı ağdaki bir telefon kumandaya bağlanmak istiyor. Bu telefonu hatırla?")
+            .setPositiveButton("Bağlan", (d,w) -> {
+                if (remote == server && !server.approve(token)) message("İsteğin süresi doldu. Telefonda tekrar dene.");
+            })
+            .setNegativeButton("Reddet", (d,w) -> server.reject(token)).create();
+        dialog.setOnCancelListener(d -> server.reject(token));
+        dialog.setOnDismissListener(d -> { if (pairingDialog == dialog) pairingDialog = null; });
+        pairingDialog = dialog;
+        dialog.show();
+        handler.postDelayed(() -> {
+            server.reject(token);
+            if (pairingDialog == dialog) dialog.dismiss();
+        }, 120_000);
+    }
+
+    private void stopRemote() {
         if (remote != null) { remote.stop(); remote = null; }
+        remoteHost = null;
         if (pairingDialog != null) { pairingDialog.dismiss(); pairingDialog = null; }
-        pairButton.setText("Telefon Bağla");
         cursor.setVisibility(View.GONE);
     }
 
@@ -479,11 +526,11 @@ public final class MainActivity extends Activity {
 
     private void command(String cmd, String value) {
         switch (cmd) {
+            case "pair_request": confirmPhone(value); break;
             case "paired":
                 if (remote == null) return;
                 if (pairingDialog != null) { pairingDialog.dismiss(); pairingDialog = null; }
-                pairButton.setText("Bağlantıyı Kes");
-                message("iPhone bağlandı");
+                message("Telefon bağlandı");
                 break;
             case "open": open(value); break;
             case "back": back(); break;
@@ -545,6 +592,11 @@ public final class MainActivity extends Activity {
         }
     }
 
+    @Override protected void onActivityResult(int requestCode, int resultCode, android.content.Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == AppUpdater.INSTALL_PERMISSION_REQUEST) updater.permissionResult();
+    }
+
     @Override protected void onStop() {
         saveProgress();
         if (player != null) player.pause();
@@ -553,7 +605,8 @@ public final class MainActivity extends Activity {
 
     @Override protected void onDestroy() {
         handler.removeCallbacksAndMessages(null);
-        unpair();
+        updater.close();
+        stopRemote();
         closePlayer();
         hideWebVideo();
         stage.removeView(web);
