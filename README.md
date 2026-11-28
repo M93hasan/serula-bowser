@@ -2,6 +2,12 @@
 
 Kumandayla kullanılabilen Android TV tarayıcısı ve Media3 video oynatıcısı. iPhone, aynı yerel ağda Safari üzerinden uygulamayı kontrol edebilir.
 
+## Android TV için APK indir
+
+[Serula-Bowser-debug.apk](https://raw.githubusercontent.com/M93hasan/serula-bowser/main/downloads/Serula-Bowser-debug.apk)
+
+Bu test sürümünü Android TV’ye yükleyebilirsin. APK imzası doğrulandı. iPhone ile QR eşleştirme ve video oynatma henüz gerçek cihazlarda test edilmedi.
+
 ## Derleme
 
 Android Studio’da bu klasörü aç. JDK 17 veya üstünü, Android SDK 35’i ve Gradle 8.9’u kullan. Android Studio’dan **Run** ile Android TV’ye yükle veya Gradle 8.9 ile `gradle :app:assembleDebug` çalıştır. Çıktı `app/build/outputs/apk/debug/app-debug.apk` altında oluşur.
