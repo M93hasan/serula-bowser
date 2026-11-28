@@ -456,6 +456,27 @@ public final class MainActivity extends Activity {
         cursor.setVisibility(View.GONE);
     }
 
+    private void scrollPage(int delta) {
+        if (player != null || customVideo != null) return;
+        if (web.getVisibility() == View.VISIBLE) web.scrollBy(0, delta);
+        else ((ScrollView) home.getParent()).smoothScrollBy(0, delta);
+    }
+
+    private void scrollAtEdge(int deltaY) {
+        if (deltaY == 0 || player != null || customVideo != null) return;
+        int[] origin = new int[2];
+        int[] rootOrigin = new int[2];
+        stage.getLocationOnScreen(origin);
+        root.getLocationOnScreen(rootOrigin);
+        float top = origin[1] - rootOrigin[1];
+        float left = origin[0] - rootOrigin[0];
+        if (pointerX < left || pointerX >= left + stage.getWidth()) return;
+        if ((deltaY > 0 && pointerY >= top + stage.getHeight() - dp(36))
+                || (deltaY < 0 && pointerY <= top + dp(36) && pointerY >= top)) {
+            scrollPage(Math.round(deltaY * 2.0f));
+        }
+    }
+
     private void command(String cmd, String value) {
         switch (cmd) {
             case "paired":
@@ -477,7 +498,11 @@ public final class MainActivity extends Activity {
                 }
                 break;
             case "up": case "down":
-                if (web.getVisibility() == View.VISIBLE && player == null) web.scrollBy(0, dp("up".equals(cmd) ? -200 : 200));
+                scrollPage(dp("up".equals(cmd) ? -200 : 200));
+                break;
+            case "scroll":
+                try { scrollPage(Math.max(-dp(600), Math.min(dp(600), Integer.parseInt(value)))); }
+                catch (NumberFormatException ignored) {}
                 break;
             case "toggle":
                 if (player != null) { if (player.getPlayWhenReady()) player.pause(); else player.play(); }
@@ -503,6 +528,7 @@ public final class MainActivity extends Activity {
                     cursor.setX(pointerX - dp(7));
                     cursor.setY(pointerY - dp(7));
                     cursor.setVisibility(View.VISIBLE);
+                    scrollAtEdge(Integer.parseInt(deltaXY[1]));
                 } catch (NumberFormatException ignored) {}
                 break;
             case "click":

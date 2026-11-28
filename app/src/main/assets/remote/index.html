@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Serula Bowser · Kumanda</title>
 <style>
-:root{color-scheme:dark;font:16px system-ui;background:#10192d;color:#f4f8ff}body{margin:auto;max-width:520px;padding:24px;background:radial-gradient(at top right,#47638c,transparent 55%)}h1{font-size:32px;margin:12px 0}section{padding:16px;margin:14px 0;border-radius:24px;background:#d3e5ff17;border:1px solid #d9eaff55;box-shadow:inset 0 1px #fff4;backdrop-filter:blur(18px)}label{display:block;margin-bottom:8px}input,button{font:inherit;min-height:44px;border:1px solid #ffffff42;border-radius:14px;padding:8px 12px;color:inherit;background:#c1ddff25}input{box-sizing:border-box;width:100%;margin-bottom:8px;background:#111c32}button:active{background:#d9edff;color:#18223b}.controls{display:flex;flex-wrap:wrap;gap:8px}#pad{height:150px;display:grid;place-items:center;touch-action:none;user-select:none}#status{color:#d0e0fa}
+:root{color-scheme:dark;font:16px system-ui;background:#10192d;color:#f4f8ff}body{margin:auto;max-width:520px;padding:24px;background:radial-gradient(at top right,#47638c,transparent 55%)}h1{font-size:32px;margin:12px 0}section{padding:16px;margin:14px 0;border-radius:24px;background:#d3e5ff17;border:1px solid #d9eaff55;box-shadow:inset 0 1px #fff4;backdrop-filter:blur(18px)}label{display:block;margin-bottom:8px}input,button{font:inherit;min-height:44px;border:1px solid #ffffff42;border-radius:14px;padding:8px 12px;color:inherit;background:#c1ddff25}input{box-sizing:border-box;width:100%;margin-bottom:8px;background:#111c32}button:active{background:#d9edff;color:#18223b}.controls{display:flex;flex-wrap:wrap;gap:8px}#pad,#scrollpad{height:240px;display:grid;place-items:center;touch-action:none;user-select:none;text-align:center;padding:18px;box-sizing:border-box;margin:0}.touch-controls{display:grid;grid-template-columns:minmax(0,1fr) 78px;gap:10px;margin:14px 0}#scrollpad{font-size:14px;background:#c1ddff30}button[aria-pressed=true]{background:#d9edff;color:#18223b}button{touch-action:manipulation}body{padding:20px 16px max(24px,env(safe-area-inset-bottom))}input{font-size:16px}#status{color:#d0e0fa}
 </style>
 <body>
 <h1>Serula Bowser</h1>
@@ -12,7 +12,8 @@
 <section>
 <form id="link"><label for="address">Web veya video bağlantısı</label><input id="address" autocomplete="off" placeholder="Adres yaz veya ara" required><button>TV’de Aç</button></form>
 </section>
-<section id="pad" aria-label="Dokunmatik yüzey">İmleci sürükle · Tıklamak için dokun</section>
+<section class="controls" aria-label="Dokunmatik yüzey modu"><button id="mode" type="button" aria-pressed="false">Kaydırma modunu aç</button></section>
+<div class="touch-controls"><section id="pad" aria-label="İmleç dokunmatik yüzeyi">İmleci sürükle · Tıklamak için dokun</section><section id="scrollpad" aria-label="Sayfa kaydırma yüzeyi">↑<br>Sayfayı kaydır<br>↓</section></div>
 <section class="controls">
 <button data-c="back">Geri</button><button data-c="forward">İleri</button><button data-c="reload">Yenile</button><button data-c="home">Ana ekran</button><button data-c="favorite">Favoriye ekle</button>
 <button data-c="rewind">−10 sn</button><button data-c="toggle">Oynat / Duraklat</button><button data-c="skip">+10 sn</button>
@@ -22,7 +23,12 @@
 <script>
 history.replaceState(null, '', '/');
 const status = document.querySelector('#status');
-async function send(command, value = '') {
+let commandQueue = Promise.resolve();
+function send(command, value = '') {
+  commandQueue = commandQueue.then(() => transmit(command, value));
+  return commandQueue;
+}
+async function transmit(command, value = '') {
   try {
     const result = await fetch('/command', {
       method:'POST', headers:{'Content-Type':'application/json','X-Serula-Session':'__SESSION__'},
@@ -40,31 +46,85 @@ document.querySelector('#keyboard').onsubmit = event => {
   entry.value = '';
 };
 const pad = document.querySelector('#pad');
-let point, travel, dx = 0, dy = 0;
-pad.onpointerdown = event => {
-  pad.setPointerCapture(event.pointerId);
-  point = event;
-  travel = 0;
+const modeButton = document.querySelector('#mode');
+let scrollMode = false;
+const surfaces = [];
+modeButton.onclick = () => {
+  for (const surface of surfaces) surface.finish(false);
+  scrollMode = !scrollMode;
+  modeButton.setAttribute('aria-pressed', String(scrollMode));
+  modeButton.textContent = scrollMode ? 'İmleç modunu aç' : 'Kaydırma modunu aç';
+  pad.textContent = scrollMode ? 'Sayfayı kaydırmak için yukarı veya aşağı sürükle' : 'İmleci sürükle · Tıklamak için dokun';
 };
-pad.onpointermove = event => {
-  if (!point || point.pointerId !== event.pointerId) return;
-  const x = event.clientX - point.clientX, y = event.clientY - point.clientY;
-  dx += x; dy += y; travel += Math.abs(x) + Math.abs(y);
-  point = event;
-};
-pad.onpointerup = event => {
-  if (!point || point.pointerId !== event.pointerId) return;
-  if (travel < 6) send('click');
-  point = null;
-};
-pad.onpointercancel = () => {point = null;};
-let sending = false;
-setInterval(async () => {
-  if (sending || (!dx && !dy)) return;
-  const delta = Math.round(dx) + ',' + Math.round(dy);
-  dx = 0; dy = 0; sending = true;
-  try { await send('move',delta); } finally { sending = false; }
-}, 55);
+
+function touchSurface(surface, scrolling) {
+  let point = null, travel = 0, dx = 0, dy = 0, isScroll = false, sending = false;
+  async function flush() {
+    if (!dx && !dy) return;
+    const value = isScroll ? String(Math.round(dy * 2)) : Math.round(dx) + ',' + Math.round(dy);
+    dx = 0; dy = 0;
+    await send(isScroll ? 'scroll' : 'move', value);
+  }
+  function finish(click) {
+    if (!point) return;
+    flush();
+    if (click && !isScroll && travel < 6) send('click');
+    point = null;
+  }
+  surface.onpointerdown = event => {
+    if (point || !event.isPrimary) return;
+    surface.setPointerCapture(event.pointerId);
+    point = event;
+    travel = 0;
+    isScroll = scrolling || scrollMode;
+  };
+  surface.onpointermove = event => {
+    if (!point || point.pointerId !== event.pointerId) return;
+    const x = event.clientX - point.clientX, y = event.clientY - point.clientY;
+    dx += x; dy += y; travel += Math.abs(x) + Math.abs(y);
+    point = event;
+  };
+  surface.onpointerup = event => {
+    if (point?.pointerId === event.pointerId) finish(true);
+  };
+  surface.onpointercancel = surface.onlostpointercapture = () => {
+    point = null; dx = 0; dy = 0;
+  };
+  return {
+    finish,
+    async tick() {
+      if (sending) return;
+      sending = true;
+      try { await flush(); } finally { sending = false; }
+    }
+  };
+}
+surfaces.push(touchSurface(pad, false), touchSurface(document.querySelector('#scrollpad'), true));
+setInterval(() => surfaces.forEach(surface => surface.tick()), 55);
+
+for (const button of document.querySelectorAll('[data-c="up"],[data-c="down"]')) {
+  let timer, held = false, repeated = false;
+  const stop = () => { held = false; clearTimeout(timer); };
+  async function repeat() {
+    if (!held) return;
+    repeated = true;
+    await send(button.dataset.c);
+    if (held) timer = setTimeout(repeat, 150);
+  }
+  button.onpointerdown = event => {
+    if (!event.isPrimary) return;
+    button.setPointerCapture(event.pointerId);
+    held = true; repeated = false;
+    timer = setTimeout(repeat, 350);
+  };
+  button.onpointerup = button.onpointercancel = button.onlostpointercapture = stop;
+  button.onclick = event => {
+    if (!repeated || event.detail === 0) send(button.dataset.c);
+    repeated = false;
+  };
+  document.addEventListener('visibilitychange', stop);
+}
+window.addEventListener('blur', () => surfaces.forEach(surface => surface.finish(false)));
 </script>
 </body>
 </html>
