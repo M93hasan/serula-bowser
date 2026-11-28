@@ -1,0 +1,18 @@
+# Serula Bowser
+
+Kumandayla kullanılabilen Android TV tarayıcısı ve Media3 video oynatıcısı. iPhone, aynı yerel ağda Safari üzerinden uygulamayı kontrol edebilir.
+
+## Derleme
+
+Android Studio’da bu klasörü aç. JDK 17 veya üstünü, Android SDK 35’i ve Gradle 8.9’u kullan. Android Studio’dan **Run** ile Android TV’ye yükle veya Gradle 8.9 ile `gradle :app:assembleDebug` çalıştır. Çıktı `app/build/outputs/apk/debug/app-debug.apk` altında oluşur.
+
+## Kullanım
+
+1. TV’de **Telefon Bağla** seçeneğini aç.
+2. Aynı ağdaki iPhone’un Kamera uygulamasıyla QR kodu okut ve Safari bağlantısına dokun. Kod iki dakika geçerli ve tek kullanımlık.
+3. Safari’de web adresi veya doğrudan video bağlantısı gönder, dokunmatik yüzeyle imleci yönet ya da oynatma düğmelerini kullan.
+4. TV’de **Bağlantıyı Kes** ile oturumu kapat. Kumanda bağlantısı yerel HTTP kullanır ve güvenilen kişisel ağ için tasarlanmıştır.
+
+MP4, M4V, MOV, MKV, WebM, MPEG-TS ve diğer desteklenen video dosyaları ile HLS, DASH ve SmoothStreaming bağlantıları dahili oynatıcıyla açılır. Dosyanın kodekleri TV’de desteklenmelidir. Bilinen uzantısı olmayan adresler web tarayıcısında açılır. Web sayfasındaki gömülü oynatıcıya erişim ve video kontrolü sayfanın yapısına bağlıdır.
+
+Dahili oynatıcı ileri geri sarılabilen videoların konumunu TV’de tutar. Kaydırılabilir canlı yayında kayıtlı zaman hâlâ yayın penceresindeyse oraya gider. Pencere kapanmışsa güncel yayını açar.
