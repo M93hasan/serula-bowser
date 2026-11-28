@@ -3,7 +3,7 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
     <uses-feature android:name="android.software.leanback" android:required="true"/>
     <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
-    <application android:label="Serula Bowser" android:icon="@drawable/banner" android:banner="@drawable/banner"
+    <application android:label="Serula Bowser" android:icon="@mipmap/ic_launcher" android:banner="@drawable/banner"
         android:allowBackup="false" android:usesCleartextTraffic="true"
         android:theme="@android:style/Theme.Material.NoActionBar">
         <activity android:name=".MainActivity" android:exported="true" android:screenOrientation="landscape">
