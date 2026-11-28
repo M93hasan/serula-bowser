@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="tr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Serula Bowser · Kumanda</title>
+<style>
+:root{color-scheme:dark;font:16px system-ui;background:#10192d;color:#f4f8ff}body{margin:auto;max-width:520px;padding:24px;background:radial-gradient(at top right,#47638c,transparent 55%)}h1{font-size:32px;margin:12px 0}section{padding:16px;margin:14px 0;border-radius:24px;background:#d3e5ff17;border:1px solid #d9eaff55;box-shadow:inset 0 1px #fff4;backdrop-filter:blur(18px)}label{display:block;margin-bottom:8px}input,button{font:inherit;min-height:44px;border:1px solid #ffffff42;border-radius:14px;padding:8px 12px;color:inherit;background:#c1ddff25}input{box-sizing:border-box;width:100%;margin-bottom:8px;background:#111c32}button:active{background:#d9edff;color:#18223b}.controls{display:flex;flex-wrap:wrap;gap:8px}#pad{height:150px;display:grid;place-items:center;touch-action:none;user-select:none}#status{color:#d0e0fa}
+</style>
+<body>
+<h1>Serula Bowser</h1>
+<p id="status" role="status">TV’ye bağlı</p>
+<section>
+<form id="link"><label for="address">Web veya video bağlantısı</label><input id="address" autocomplete="off" placeholder="Adres yaz veya ara" required><button>TV’de Aç</button></form>
+</section>
+<section id="pad" aria-label="Dokunmatik yüzey">İmleci sürükle · Tıklamak için dokun</section>
+<section class="controls">
+<button data-c="back">Geri</button><button data-c="forward">İleri</button><button data-c="reload">Yenile</button><button data-c="home">Ana ekran</button><button data-c="favorite">Favoriye ekle</button>
+<button data-c="rewind">−10 sn</button><button data-c="toggle">Oynat / Duraklat</button><button data-c="skip">+10 sn</button>
+<button data-c="up">↑ Kaydır</button><button data-c="down">↓ Kaydır</button>
+</section>
+<section><form id="keyboard"><label for="entry">TV’de seçili alana yaz</label><input id="entry" autocomplete="off" required><button>Yazıyı Gönder</button></form></section>
+<script>
+history.replaceState(null, '', '/');
+const status = document.querySelector('#status');
+async function send(command, value = '') {
+  try {
+    const result = await fetch('/command', {
+      method:'POST', headers:{'Content-Type':'application/json','X-Serula-Session':'__SESSION__'},
+      body:JSON.stringify({command,value})
+    });
+    status.textContent = result.ok ? 'TV’ye bağlı' : 'Bağlantı kesildi. TV’den tekrar eşleştir.';
+  } catch { status.textContent = 'TV’ye ulaşılamıyor.'; }
+}
+document.querySelectorAll('[data-c]').forEach(button => button.onclick = () => send(button.dataset.c));
+document.querySelector('#link').onsubmit = event => {event.preventDefault();send('open',document.querySelector('#address').value);};
+document.querySelector('#keyboard').onsubmit = event => {
+  event.preventDefault();
+  const entry = document.querySelector('#entry');
+  send('text',entry.value);
+  entry.value = '';
+};
+const pad = document.querySelector('#pad');
+let point, travel, dx = 0, dy = 0;
+pad.onpointerdown = event => {
+  pad.setPointerCapture(event.pointerId);
+  point = event;
+  travel = 0;
+};
+pad.onpointermove = event => {
+  if (!point || point.pointerId !== event.pointerId) return;
+  const x = event.clientX - point.clientX, y = event.clientY - point.clientY;
+  dx += x; dy += y; travel += Math.abs(x) + Math.abs(y);
+  point = event;
+};
+pad.onpointerup = event => {
+  if (!point || point.pointerId !== event.pointerId) return;
+  if (travel < 6) send('click');
+  point = null;
+};
+pad.onpointercancel = () => {point = null;};
+let sending = false;
+setInterval(async () => {
+  if (sending || (!dx && !dy)) return;
+  const delta = Math.round(dx) + ',' + Math.round(dy);
+  dx = 0; dy = 0; sending = true;
+  try { await send('move',delta); } finally { sending = false; }
+}, 55);
+</script>
+</body>
+</html>
