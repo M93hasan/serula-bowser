@@ -8,6 +8,10 @@ Kumandayla kullanılabilen Android TV tarayıcısı ve Media3 video oynatıcıs�
 
 Bu test sürümünü Android TV’ye yükleyebilirsin. APK imzası doğrulandı. iPhone ile QR eşleştirme ve video oynatma henüz gerçek cihazlarda test edilmedi.
 
+## Etkileşimli ön gösterim
+
+[Ön gösterim dosyasını indir](https://github.com/M93hasan/serula-bowser/raw/refs/heads/main/preview/index.html) ve tarayıcıda aç. Ana ekranı, video oynatıcıyı ve telefon bağlama menüsünü deneyebilirsin. Ön gösterim bu işlemleri simüle eder.
+
 ## Derleme
 
 Android Studio’da bu klasörü aç. JDK 17 veya üstünü, Android SDK 35’i ve Gradle 8.9’u kullan. Android Studio’dan **Run** ile Android TV’ye yükle veya Gradle 8.9 ile `gradle :app:assembleDebug` çalıştır. Çıktı `app/build/outputs/apk/debug/app-debug.apk` altında oluşur.
