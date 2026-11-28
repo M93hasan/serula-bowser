@@ -8,6 +8,12 @@ Kumandayla kullanılabilen Android TV tarayıcısı ve Media3 video oynatıcıs�
 
 Bu test sürümünü Android TV’ye yükleyebilirsin. APK imzası doğrulandı. iPhone ile QR eşleştirme ve video oynatma henüz gerçek cihazlarda test edilmedi.
 
+## iPhone (iOS) kumanda dosyası
+
+[iPhone kumanda HTML dosyasını indir](https://raw.githubusercontent.com/M93hasan/serula-bowser/main/app/src/main/assets/remote/index.html)
+
+Bu dosya iPhone için kumanda arayüzünün kaynak dosyasıdır; IPA uygulaması değildir. TV’yi kontrol etmek için Android TV uygulamasındaki **Telefon Bağla** QR kodunu iPhone ile okut ve Safari’de aç. HTML dosyası tek başına TV’ye bağlanmaz.
+
 ## Etkileşimli ön gösterim
 
 [Ön gösterim dosyasını indir](https://github.com/M93hasan/serula-bowser/raw/refs/heads/main/preview/index.html) ve tarayıcıda aç. Ana ekranı, video oynatıcıyı ve telefon bağlama menüsünü deneyebilirsin. Ön gösterim bu işlemleri simüle eder.
