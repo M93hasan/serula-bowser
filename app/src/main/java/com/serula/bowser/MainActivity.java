@@ -220,7 +220,7 @@ public final class MainActivity extends Activity {
         address.setText("");
         home.removeAllViews();
         heading("Serula Bowser", 36);
-        home.addView(button("Güncellemeleri kontrol et", () -> updater.check()));
+        
         heading("İzlemeye Devam Et", 20);
         progress.getAll().entrySet().stream().sorted((a,b) -> Long.compare(savedAt(b.getValue()), savedAt(a.getValue())))
             .limit(12).forEach(item -> home.addView(button(label(item.getKey()), () -> open(item.getKey()))));
@@ -240,8 +240,17 @@ public final class MainActivity extends Activity {
                 });
                 showHome();
             }).show()));
+        home.addView(button("Ayarlar", this::showSettings));
         address.requestFocus();
         keyboardWanted = false;
+    }
+
+    private void showSettings() {
+        String version = "";
+        try { version = getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception ignored) {}
+        new AlertDialog.Builder(this).setTitle("Ayarlar · Sürüm " + version)
+            .setItems(new String[]{"Güncellemeleri kontrol et"}, (dialog, position) -> updater.check())
+            .setNegativeButton("Kapat", null).show();
     }
 
     private void showHistory() {
