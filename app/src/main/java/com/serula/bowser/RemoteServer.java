@@ -13,6 +13,8 @@ final class RemoteServer extends NanoHTTPD {
     private final String page, connectPage, origin;
     private final SharedPreferences preferences;
     private String session, pending;
+    private volatile boolean keyboard;
+    void setKeyboard(boolean value) { keyboard = value; }
     private long pendingExpires;
 
     RemoteServer(String address, int port, String page, String connectPage,
@@ -72,6 +74,9 @@ final class RemoteServer extends NanoHTTPD {
             if (known) return remember(reply(Response.Status.OK, "text/html; charset=utf-8",
                 page.replace("__SESSION__", session)), session);
             return reply(Response.Status.OK, "text/html; charset=utf-8", connectPage);
+        }
+        if (request.getMethod() == Method.GET && "/keyboard-status".equals(path) && known) {
+            return reply(Response.Status.OK, "text/plain", keyboard ? "1" : "0");
         }
         if (request.getMethod() == Method.GET && "/pair-status".equals(path)) {
             if (known) return reply(Response.Status.OK, "text/plain", "ready");
