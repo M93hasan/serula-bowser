@@ -12,14 +12,14 @@
 <section>
 <form id="link"><label for="address">Web veya video bağlantısı</label><input id="address" autocomplete="off" placeholder="Adres yaz veya ara" required><button>TV’de Aç</button></form>
 </section>
-<section class="controls" aria-label="Dokunmatik yüzey modu"><button id="mode" type="button" aria-pressed="false">Kaydırma modunu aç</button></section>
+<section class="controls" aria-label="Dokunmatik yüzey modu"><button id="drag" type="button" aria-pressed="false">Sürükleme: kapalı</button><button id="mode" type="button" aria-pressed="false">Kaydırma modunu aç</button></section>
 <div class="touch-controls"><section id="pad" aria-label="İmleç dokunmatik yüzeyi">İmleci sürükle · Tıklamak için dokun</section><section id="scrollpad" aria-label="Sayfa kaydırma yüzeyi">↑<br>Sayfayı kaydır<br>↓</section></div>
 <section class="controls">
 <button data-c="back">Geri</button><button data-c="forward">İleri</button><button data-c="reload">Yenile</button><button data-c="home">Ana ekran</button><button data-c="favorite">Favoriye ekle</button>
 <button data-c="rewind">−10 sn</button><button data-c="toggle">Oynat / Duraklat</button><button data-c="skip">+10 sn</button>
 <button data-c="up">↑ Kaydır</button><button data-c="down">↓ Kaydır</button>
 </section>
-<section><form id="keyboard"><label for="entry">TV’de seçili alana yaz</label><input id="entry" autocomplete="off" required><button>Yazıyı Gönder</button></form></section>
+<section><button id="keyboardPrompt" type="button" hidden>TV yazı alanı açık – klavyeyi aç</button><form id="keyboard"><label for="entry">TV’de seçili alana yaz</label><input id="entry" autocomplete="off" required><button>Yazıyı Gönder</button></form></section>
 <script>
 history.replaceState(null, '', '/');
 const status = document.querySelector('#status');
@@ -45,6 +45,30 @@ document.querySelector('#keyboard').onsubmit = event => {
   send('text',entry.value);
   entry.value = '';
 };
+const entry = document.querySelector('#entry');
+const prompt = document.querySelector('#keyboardPrompt');
+let wanted = false;
+prompt.onclick = () => entry.focus();
+async function checkKeyboard() {
+  try {
+    const response = await fetch('/keyboard-status', {cache:'no-store'});
+    if (response.ok) {
+      const next = (await response.text()) === '1';
+      if (next && !wanted) { prompt.hidden = false; entry.focus({preventScroll:true}); prompt.scrollIntoView({block:'nearest'}); }
+      if (!next) prompt.hidden = true;
+      wanted = next;
+    }
+  } catch {}
+  setTimeout(checkKeyboard, 350);
+}
+checkKeyboard();
+const dragButton = document.querySelector('#drag');
+let dragMode = false;
+dragButton.onclick = () => {
+  dragMode = !dragMode;
+  dragButton.setAttribute('aria-pressed', String(dragMode));
+  dragButton.textContent = dragMode ? 'Sürükleme: açık' : 'Sürükleme: kapalı';
+};
 const pad = document.querySelector('#pad');
 const modeButton = document.querySelector('#mode');
 let scrollMode = false;
@@ -58,17 +82,19 @@ modeButton.onclick = () => {
 };
 
 function touchSurface(surface, scrolling) {
-  let point = null, travel = 0, dx = 0, dy = 0, isScroll = false, sending = false;
+  let point = null, travel = 0, dx = 0, dy = 0, isScroll = false, sending = false, dragging = false;
   async function flush() {
     if (!dx && !dy) return;
-    const value = isScroll ? String(Math.round(dy * 2)) : Math.round(dx) + ',' + Math.round(dy);
+    const value = isScroll ? String(Math.round(dy * 2)) : dx.toFixed(2) + ',' + dy.toFixed(2);
     dx = 0; dy = 0;
     await send(isScroll ? 'scroll' : 'move', value);
   }
   function finish(click) {
     if (!point) return;
     flush();
-    if (click && !isScroll && travel < 6) send('click');
+    if (dragging) send(click ? 'drag_end' : 'drag_cancel');
+    else if (click && !isScroll && travel < 6) { send('click'); if(wanted) entry.focus({preventScroll:true}); }
+    dragging = false;
     point = null;
   }
   surface.onpointerdown = event => {
@@ -77,6 +103,8 @@ function touchSurface(surface, scrolling) {
     point = event;
     travel = 0;
     isScroll = scrolling || scrollMode;
+    dragging = !isScroll && dragMode;
+    if (dragging) send('drag_start');
   };
   surface.onpointermove = event => {
     if (!point || point.pointerId !== event.pointerId) return;
@@ -88,7 +116,8 @@ function touchSurface(surface, scrolling) {
     if (point?.pointerId === event.pointerId) finish(true);
   };
   surface.onpointercancel = surface.onlostpointercapture = () => {
-    point = null; dx = 0; dy = 0;
+    if (dragging) send('drag_cancel');
+    dragging = false; point = null; dx = 0; dy = 0;
   };
   return {
     finish,
@@ -100,7 +129,7 @@ function touchSurface(surface, scrolling) {
   };
 }
 surfaces.push(touchSurface(pad, false), touchSurface(document.querySelector('#scrollpad'), true));
-setInterval(() => surfaces.forEach(surface => surface.tick()), 55);
+setInterval(() => surfaces.forEach(surface => surface.tick()), 25);
 
 for (const button of document.querySelectorAll('[data-c="up"],[data-c="down"]')) {
   let timer, held = false, repeated = false;
