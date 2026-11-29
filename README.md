@@ -29,11 +29,11 @@ Android Studio’da bu klasörü aç. JDK 17 veya üstünü, Android SDK 35’i 
 3. İmleç alanıyla imleci hareket ettir. Yanındaki kaydırma şeridini sürükleyerek sayfayı kaydır. Kaydırma modunda büyük yüzey de sayfayı kaydırır. Yukarı ve aşağı düğmelerine basılı tutulabilir.
 4. **Telefon Kumandası → Telefonu unut** kayıtlı telefonun yetkisini kaldırır. Yerel HTTP kumanda bağlantısını güvenilen kişisel ağda kullan.
 5. **Geçmiş** düğmesi ziyaretleri en yeniden eskiye listeler. Bir satırı seçerek siteyi yeniden açabilirsin.
-6. Ana ekranda **Güncellemeleri kontrol et** düğmesi yayınlanan APK’yi indirir ve sürüm, paket adı ve imzayı kontrol eder. Yeni sürüm varsa Android’in kurulum ekranı açılır. Gerekli yükleme izni TV’de kullanıcı tarafından verilir.
+6. Ana ekranın altındaki **Ayarlar → Güncellemeleri kontrol et** düğmesi yayınlanan APK’yi indirir ve sürüm, paket adı ve imzayı kontrol eder. Yeni sürüm varsa Android’in kurulum ekranı açılır. Gerekli yükleme izni TV’de kullanıcı tarafından verilir.
 
 ## Yeni sürüm yayınlama
 
-Güncelleme kaynağı `downloads/Serula-Bowser-debug.apk` dosyasıdır. Her yeni sürümde `versionCode` artırılmalı, APK kurulu uygulamayla aynı anahtarla imzalanmalı ve bu dosya güncellenmelidir. Kaynak kodunun GitHub’a gönderilmesi APK’yi kendiliğinden derlemez. Güncelleme düğmesini içeren ilk sürüm TV’ye bir kez kurulmalıdır.
+Güncelleme kaynağı `downloads/Serula-Bowser-debug.apk` dosyasıdır. Her yeni sürümde `versionCode` artırılmalı, APK kurulu uygulamayla aynı anahtarla imzalanmalı ve bu dosya güncellenmelidir. GitHub Actions, APK’yi derler. Otomatik yayınlama için eski APK ile aynı debug imza anahtarı, GitHub Actions gizli değişkeni ANDROID_KEYSTORE_BASE64 olarak yapılandırılmalıdır. Anahtar yoksa yalnızca test APK artefaktı üretilir; imza uyuşmazsa yayın engellenir. Güncelleme düğmesini içeren ilk sürüm TV’ye bir kez kurulmalıdır.
 
 MP4, M4V, MOV, MKV, WebM, MPEG-TS ve diğer desteklenen video dosyaları ile HLS, DASH ve SmoothStreaming bağlantıları dahili oynatıcıyla açılır. Dosyanın kodekleri TV’de desteklenmelidir. Bilinen uzantısı olmayan adresler web tarayıcısında açılır. Web sayfasındaki gömülü oynatıcıya erişim ve video kontrolü sayfanın yapısına bağlıdır.
 
