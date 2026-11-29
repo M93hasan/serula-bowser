@@ -9,7 +9,10 @@ on:
       - 'settings.gradle'
       - 'gradle.properties'
 permissions:
-  contents: read
+  contents: write
+concurrency:
+  group: android-apk-main
+  cancel-in-progress: true
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -27,13 +30,52 @@ jobs:
           packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
       - name: Install Android SDK
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Restore persistent signing key
+        env:
+          SIGNING_KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$SIGNING_KEY" ]; then
+            echo "::warning::Persistent signing key is missing; build artifact only, no automatic publication."
+          else
+            mkdir -p "$HOME/.android"
+            printf '%s' "$SIGNING_KEY" | base64 --decode > "$HOME/.android/debug.keystore"
+            chmod 600 "$HOME/.android/debug.keystore"
+          fi
       - name: Build test APK
         run: gradle :app:assembleDebug --no-daemon
       - name: Verify APK signature
         run: $ANDROID_HOME/build-tools/35.0.0/apksigner verify --print-certs app/build/outputs/apk/debug/app-debug.apk
       - name: Name APK
-        run: cp app/build/outputs/apk/debug/app-debug.apk Serula-Bowser-0.3.0-debug.apk
+        run: cp app/build/outputs/apk/debug/app-debug.apk Serula-Bowser-debug.apk
       - uses: actions/upload-artifact@v4
         with:
           name: Serula-Bowser-Android-TV
-          path: Serula-Bowser-0.3.0-debug.apk
+          path: Serula-Bowser-debug.apk
+      - name: Publish signed update to GitHub
+        if: github.ref == 'refs/heads/main'
+        env:
+          SIGNING_KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$SIGNING_KEY" ]; then exit 0; fi
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          TOOL="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          OLD=downloads/Serula-Bowser-debug.apk
+          old_cert=$("$TOOL" verify --print-certs "$OLD" | grep 'certificate SHA-256 digest:' | sort)
+          new_cert=$("$TOOL" verify --print-certs "$APK" | grep 'certificate SHA-256 digest:' | sort)
+          if [ "$old_cert" != "$new_cert" ]; then
+            echo "::error::Signing certificate does not match the published APK."
+            exit 1
+          fi
+          AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt"
+          old_version=$("$AAPT" dump badging "$OLD" | sed -n "s/^package:.*versionCode='\([0-9]*\)'.*/\1/p")
+          new_version=$("$AAPT" dump badging "$APK" | sed -n "s/^package:.*versionCode='\([0-9]*\)'.*/\1/p")
+          if [ -z "$old_version" ] || [ -z "$new_version" ] || [ "$new_version" -le "$old_version" ]; then
+            echo "::notice::No newer version to publish."
+            exit 0
+          fi
+          cp "$APK" "$OLD"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$OLD"
+          git commit -m "Publish signed Android TV update"
+          git push origin HEAD:main
