@@ -51,6 +51,19 @@ public final class MainActivity extends Activity {
     private String mediaUrl;
     private long liveTarget = C.TIME_UNSET;
     private float pointerX, pointerY;
+    private long dragStart;
+    private boolean dragging;
+    private boolean keyboardWanted;
+    private final Runnable focusCheck = new Runnable() {
+        @Override public void run() {
+            if (remote != null) {
+                if (address.hasFocus() && chrome.getVisibility() == View.VISIBLE) remote.setKeyboard(keyboardWanted);
+                else if (web.getVisibility() == View.VISIBLE && chrome.getVisibility() == View.VISIBLE) web.evaluateJavascript("(()=>{let e=document.activeElement;try{while(e&&e.contentDocument)e=e.contentDocument.activeElement;}catch(x){}return !!(e&&(e.isContentEditable||e.matches('textarea,input:not([type=button]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=submit]):not([type=hidden]):not([type=file])')));})()", result -> { if(remote!=null) remote.setKeyboard("true".equals(result)); });
+                else remote.setKeyboard(false);
+            }
+            handler.postDelayed(this, 300);
+        }
+    };
     private RemoteServer remote;
     private AppUpdater updater;
     private AlertDialog pairingDialog;
@@ -153,6 +166,8 @@ public final class MainActivity extends Activity {
         showHome();
         ensureRemote();
         handler.postDelayed(checkpoint, 5000);
+        handler.post(focusCheck);
+        address.setOnFocusChangeListener((v, focused) -> { keyboardWanted = focused; });
     }
 
     private int dp(int units) { return Math.round(units * getResources().getDisplayMetrics().density); }
@@ -226,6 +241,7 @@ public final class MainActivity extends Activity {
                 showHome();
             }).show()));
         address.requestFocus();
+        keyboardWanted = false;
     }
 
     private void showHistory() {
@@ -524,6 +540,14 @@ public final class MainActivity extends Activity {
         }
     }
 
+    private void pointerEvent(int action) {
+        long now = android.os.SystemClock.uptimeMillis();
+        if (action == MotionEvent.ACTION_DOWN) dragStart = now;
+        MotionEvent event = MotionEvent.obtain(dragStart, now, action, pointerX, pointerY, 0);
+        root.dispatchTouchEvent(event);
+        event.recycle();
+    }
+
     private void command(String cmd, String value) {
         switch (cmd) {
             case "pair_request": confirmPhone(value); break;
@@ -557,9 +581,9 @@ public final class MainActivity extends Activity {
                 break;
             case "rewind": case "skip":
                 int delta = "skip".equals(cmd) ? 10 : -10;
-                if (player != null && player.isCurrentMediaItemSeekable()) player.seekTo(Math.max(0, player.getCurrentPosition() + delta * 1000L));
+                if (player != null && player.isCurrentMediaItemSeekable()) { long target = Math.max(0, player.getCurrentPosition() + delta * 1000L); long duration = player.getDuration(); player.seekTo(duration == C.TIME_UNSET ? target : Math.min(duration, target)); playerView.showController(); }
                 else if (player == null) web.evaluateJavascript(
-                    "(()=>{const v=document.querySelector('video');if(v)v.currentTime=Math.max(0,v.currentTime+(" + delta + "));})()", null);
+                    "(()=>{const v=[...document.querySelectorAll('video')].sort((a,b)=>Number(a.paused)-Number(b.paused)||b.clientWidth*b.clientHeight-a.clientWidth*a.clientHeight)[0];if(v&&v.seekable.length){const r=v.seekable;v.currentTime=Math.max(r.start(0),Math.min(r.end(r.length-1),v.currentTime+(" + delta + ")));}})()", null);
                 break;
             case "text":
                 if (address.hasFocus()) address.append(value);
@@ -570,22 +594,32 @@ public final class MainActivity extends Activity {
                 String[] deltaXY = value.split(",");
                 if (deltaXY.length == 2) try {
                     if (cursor.getVisibility() != View.VISIBLE) { pointerX = root.getWidth()/2f; pointerY = root.getHeight()/2f; }
-                    pointerX = Math.max(0, Math.min(root.getWidth()-1, pointerX + 2.0f * Integer.parseInt(deltaXY[0])));
-                    pointerY = Math.max(0, Math.min(root.getHeight()-1, pointerY + 2.0f * Integer.parseInt(deltaXY[1])));
+                    pointerX = Math.max(0, Math.min(root.getWidth()-1, pointerX + (root.getWidth()/360f) * Math.max(-200f, Math.min(200f, Float.parseFloat(deltaXY[0])))));
+                    pointerY = Math.max(0, Math.min(root.getHeight()-1, pointerY + (root.getWidth()/360f) * Math.max(-200f, Math.min(200f, Float.parseFloat(deltaXY[1])))));
                     cursor.setX(pointerX - dp(7));
                     cursor.setY(pointerY - dp(7));
                     cursor.setVisibility(View.VISIBLE);
-                    scrollAtEdge(Integer.parseInt(deltaXY[1]));
+                    if (dragging) pointerEvent(MotionEvent.ACTION_MOVE);
+                    else scrollAtEdge(Math.round(Float.parseFloat(deltaXY[1])));
                 } catch (NumberFormatException ignored) {}
                 break;
+            case "drag_start":
+                if (!dragging && cursor.getVisibility() == View.VISIBLE) {
+                    dragging = true; pointerEvent(MotionEvent.ACTION_DOWN);
+                }
+                break;
+            case "drag_end": case "drag_cancel":
+                if (dragging) { pointerEvent("drag_end".equals(cmd) ? MotionEvent.ACTION_UP : MotionEvent.ACTION_CANCEL); dragging = false; }
+                break;
             case "click":
-                if (cursor.getVisibility() == View.VISIBLE) {
-                    long time = android.os.SystemClock.uptimeMillis();
-                    for (int action : new int[]{MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP}) {
-                        MotionEvent event = MotionEvent.obtain(time, time, action, pointerX, pointerY, 0);
-                        root.dispatchTouchEvent(event);
-                        event.recycle();
-                    }
+                if (cursor.getVisibility() != View.VISIBLE) {
+                    pointerX = root.getWidth()/2f; pointerY = root.getHeight()/2f;
+                }
+                if (!dragging) {
+                    pointerEvent(MotionEvent.ACTION_DOWN);
+                    pointerEvent(MotionEvent.ACTION_UP);
+                    keyboardWanted = address.hasFocus() && chrome.getVisibility() == View.VISIBLE;
+                    if (playerView != null) playerView.showController();
                 }
                 break;
             default: break;
