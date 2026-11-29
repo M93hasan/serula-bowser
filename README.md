@@ -4,13 +4,13 @@ Kumandayla kullanılabilen Android TV tarayıcısı ve Media3 video oynatıcıs�
 
 ## Android TV için APK indir
 
-**0.5.0:** Yeni Serula robot logosu ve TV banner tasarımı. [0.5.0 derleme durumu](https://github.com/M93hasan/serula-bowser/actions/workflows/android-apk.yml). Aşağıdaki 0.4.0 dosyası son doğrulanmış indirmedir.
+<!-- latest-apk-start -->
+[**Serula Bowser 0.5.0 – Android TV APK (ZIP) indir**](https://github.com/M93hasan/serula-bowser/actions/runs/46301757441/artifacts/15325983571)
 
-[**Serula Bowser 0.4.0 – Android TV APK (ZIP) indir**](https://github.com/M93hasan/serula-bowser/actions/runs/46300955873/artifacts/15325883133)
+[Başarılı derleme](https://github.com/M93hasan/serula-bowser/actions/runs/46301757441)
+<!-- latest-apk-end -->
 
-[Başarılı derleme ve Artifacts sayfası](https://github.com/M93hasan/serula-bowser/actions/runs/46300955873)
-
-ZIP içindeki `Serula-Bowser-debug.apk` dosyasını çıkar. GitHub oturumu gerekebilir; Actions dosyası 27 Şubat 2027 tarihinde sona erer. Yeni test imzasının eski APK ile uyumu doğrulanmadı; gerçek TV testi yapılmadı. Uygulama içi güncelleme adresindeki eski APK henüz değiştirilmedi.
+ZIP içindeki APK dosyasını çıkar. GitHub oturumu gerekebilir; Actions dosyaları süreli saklanır. İmza anahtarı yapılandırılmadıkça otomatik uygulama içi güncelleme garanti edilmez.
 
 ## Telefon kumandası (uygulama gerekmez)
 
