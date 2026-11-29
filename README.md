@@ -8,11 +8,9 @@ Kumandayla kullanılabilen Android TV tarayıcısı ve Media3 video oynatıcıs�
 
 İndirme bağlantısındaki APK önceki test sürümüdür. Kaynak kodundaki 0.2.0 sürümü, kaydırma iyileştirmeleri, karekodsuz bağlantı, güncelleme düğmesi ve geçmiş ekranını içerir. Yeni APK’nin aynı imza anahtarıyla derlenmesi ve gerçek TV’de doğrulanması bekleniyor.
 
-## iPhone (iOS) kumanda dosyası
+## Telefon kumandası (uygulama gerekmez)
 
-[iPhone kumanda HTML dosyasını indir](https://raw.githubusercontent.com/M93hasan/serula-bowser/main/app/src/main/assets/remote/index.html)
-
-Bu dosya iPhone için kumanda arayüzünün kaynak dosyasıdır; IPA uygulaması değildir. TV’yi kontrol etmek için Android TV uygulamasındaki **Telefon Kumandası** ekranında gösterilen adresi Safari’de aç. HTML dosyası tek başına TV’ye bağlanmaz.
+Android TV’de Telefon Kumandası menüsündeki yerel adresi telefonda Safari veya Chrome ile aç. İmleçle tıkla; video zaman çubuğunu sürüklemek için sürükleme modunu aç. TV’de yazı alanı seçildiğinde telefon klavyesi için uyarı görünür; Safari otomatik açmayı engellerse uyarıya dokun.
 
 ## Etkileşimli ön gösterim
 
