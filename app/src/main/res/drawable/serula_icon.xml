@@ -1,6 +1,74 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-<path android:fillColor="#401561" android:pathData="M0,0H108V108H0Z"/>
-<path android:fillColor="#FFFFFF" android:pathData="M54,26a3,3 0,1 0,0 -6a3,3 0,1 0,0 6"/>
-<path android:strokeColor="#FFFFFF" android:strokeWidth="4.5" android:strokeLineJoin="round" android:fillColor="#00000000" android:pathData="M31,34Q22,34 20,45L16,66Q14,77 27,78H81Q94,77 92,66L88,45Q86,34 77,34Z"/>
-<path android:fillColor="#FFFFFF" android:pathData="M29,55Q35,43 41,55Z M67,55Q73,43 79,55Z M45,62H63Q63,73 54,73Q45,73 45,62Z"/>
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="1024dp"
+    android:height="1024dp"
+    android:viewportWidth="1024"
+    android:viewportHeight="1024">
+
+    <!-- Mor yuvarlatılmış kare arka plan -->
+    <path
+        android:fillColor="#480E7A"
+        android:pathData="M96,0 L928,0 A96,96 0 0,1 1024,96 L1024,928 A96,96 0 0,1 928,1024 L96,1024 A96,96 0 0,1 0,928 L0,96 A96,96 0 0,1 96,0 Z" />
+
+    <!-- Anten noktası -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M512,112 A28,28 0 1,1 511.99,112 Z" />
+
+    <!-- Robot / ekran gövdesi çerçevesi -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M242,190 L782,190 A92,92 0 0,1 872,266 L932,576 A92,92 0 0,1 842,684 L182,684 A92,92 0 0,1 92,576 L152,266 A92,92 0 0,1 242,190 Z
+                        M254,238 A44,44 0 0,0 211,282 L155,572 A44,44 0 0,0 198,636 L826,636 A44,44 0 0,0 869,572 L813,282 A44,44 0 0,0 770,238 Z" />
+
+    <!-- Sol göz (kavisli, altında ufak mor nokta/detay ile) -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M242,456 C272,386 356,386 386,456 C356,432 272,432 242,456 Z" />
+    <path
+        android:fillColor="#480E7A"
+        android:pathData="M282,442 A13,13 0 1,1 281.99,442 Z" />
+
+    <!-- Sağ göz (kavisli) -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M638,456 C668,386 752,386 782,456 C752,432 668,432 638,456 Z" />
+
+    <!-- Gülümseyen ağız -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M412,516 L612,516 C600,596 424,596 412,516 Z" />
+
+    <!-- "Serula" metin kısmı -->
+    <!-- S -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M282,762 C282,732 254,724 226,724 C198,724 182,736 182,754 C182,774 204,782 238,790 C276,798 304,814 304,852 C304,892 268,916 218,916 C174,916 144,898 134,872 L166,854 C174,874 194,884 220,884 C250,884 270,872 270,852 C270,830 248,822 214,814 C176,806 150,790 150,754 C150,718 180,692 226,692 C264,692 292,708 306,734 Z" />
+
+    <!-- E -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M342,756 L454,756 L454,786 L374,786 L374,812 L442,812 L442,842 L374,842 L374,882 L458,882 L458,912 L342,912 Z" />
+
+    <!-- R -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M492,756 L562,756 C598,756 620,774 620,804 C620,828 604,844 580,850 L626,912 L588,912 L548,854 L524,854 L524,912 L492,912 Z M524,784 L524,826 L558,826 C576,826 588,818 588,804 C588,792 576,784 558,784 Z" />
+
+    <!-- U -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M652,756 L684,756 L684,848 C684,872 698,884 720,884 C742,884 756,872 756,848 L756,756 L788,756 L788,850 C788,892 760,916 720,916 C680,916 652,892 652,850 Z" />
+
+    <!-- L -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M824,692 L856,692 L856,882 L916,882 L916,912 L824,912 Z" />
+
+    <!-- A -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M916,912 L966,756 L998,756 L1024,838 L1024,912 L1012,912 L1002,880 L958,880 L948,912 Z M966,852 L994,852 L980,802 Z" />
+
 </vector>
