@@ -14,7 +14,7 @@ ZIP içindeki APK dosyasını çıkar. GitHub oturumu gerekebilir; Actions dosya
 
 ## Telefon kumandası (uygulama gerekmez)
 
-Android TV’de Telefon Kumandası menüsündeki yerel adresi telefonda Safari veya Chrome ile aç. İmleçle tıkla; video zaman çubuğunu sürüklemek için sürükleme modunu aç. TV’de yazı alanı seçildiğinde telefon klavyesi için uyarı görünür; Safari otomatik açmayı engellerse uyarıya dokun.
+Android TV’de uygulama açıldığında karekodu aynı ağdaki telefonun kamerasıyla okut. Karekodu tekrar göstermek için Telefon Kumandası menüsünü aç. Ekrandaki adresi Safari veya Chrome’a da yazabilirsin. İmleçle tıkla; video zaman çubuğunu sürüklemek için sürükleme modunu aç. TV’de yazı alanı seçildiğinde telefon klavyesi için uyarı görünür; Safari otomatik açmayı engellerse uyarıya dokun.
 
 ## Etkileşimli ön gösterim
 
