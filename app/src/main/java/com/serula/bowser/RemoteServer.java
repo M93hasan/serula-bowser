@@ -71,8 +71,11 @@ final class RemoteServer extends NanoHTTPD {
         boolean known = session != null && session.equals(token);
         String path = request.getUri();
         if (request.getMethod() == Method.GET && "/".equals(path)) {
-            if (known) return remember(reply(Response.Status.OK, "text/html; charset=utf-8",
-                page.replace("__SESSION__", session)), session);
+            if (known) {
+                receiver.accept("remote_opened", "");
+                return remember(reply(Response.Status.OK, "text/html; charset=utf-8",
+                    page.replace("__SESSION__", session)), session);
+            }
             return reply(Response.Status.OK, "text/html; charset=utf-8", connectPage);
         }
         if (request.getMethod() == Method.GET && "/keyboard-status".equals(path) && known) {

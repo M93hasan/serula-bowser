@@ -3,7 +3,12 @@ package com.serula.bowser;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.SharedPreferences;
+import android.graphics.Bitmap;
 import android.graphics.Color;
+import com.google.zxing.BarcodeFormat;
+import com.google.zxing.WriterException;
+import com.google.zxing.common.BitMatrix;
+import com.google.zxing.qrcode.QRCodeWriter;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.StateListDrawable;
 import android.net.Uri;
@@ -68,6 +73,9 @@ public final class MainActivity extends Activity {
     private AppUpdater updater;
     private AlertDialog pairingDialog;
     private String remoteHost;
+    private AlertDialog codeDialog;
+    private boolean showStartupCode = true;
+    private boolean foreground;
 
     private final Runnable checkpoint = new Runnable() {
         @Override public void run() { saveProgress(); ensureRemote(); handler.postDelayed(this, 5000); }
@@ -164,7 +172,6 @@ public final class MainActivity extends Activity {
         setContentView(root);
         updater = new AppUpdater(this);
         showHome();
-        ensureRemote();
         handler.postDelayed(checkpoint, 5000);
         handler.post(focusCheck);
         address.setOnFocusChangeListener((v, focused) -> { keyboardWanted = focused; });
@@ -473,6 +480,7 @@ public final class MainActivity extends Activity {
         try {
             String host = localAddress();
             if (host != null && host.equals(remoteHost) && remote != null) return;
+            if (codeDialog != null) showStartupCode = true;
             stopRemote();
             if (host == null) return;
             RemoteServer server = new RemoteServer(host, 8765, asset("remote/index.html"),
@@ -481,6 +489,7 @@ public final class MainActivity extends Activity {
             server.start();
             remote = server;
             remoteHost = host;
+            if (showStartupCode && foreground) showCode();
         } catch (Exception error) {
             stopRemote();
         }
@@ -489,20 +498,57 @@ public final class MainActivity extends Activity {
     private void pair() {
         ensureRemote();
         if (remote == null) { message("TV’yi ve telefonu aynı yerel ağa bağla."); return; }
-        new AlertDialog.Builder(this).setTitle("Telefon Kumandası")
-            .setMessage("Telefonda bu adresi aç:\n\n" + remote.address()
-                + "\n\nİlk bağlantıyı TV’de onayla. Aynı tarayıcıdaki sonraki ziyaretlerde telefon otomatik bağlanır.")
+        if (codeDialog == null) showCode();
+    }
+
+    private void showCode() {
+        showStartupCode = false;
+        String url = remote.address();
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setGravity(Gravity.CENTER);
+        panel.setPadding(dp(16), dp(4), dp(16), dp(4));
+        try {
+            int size = dp(144);
+            BitMatrix code = new QRCodeWriter().encode(url, BarcodeFormat.QR_CODE, size, size);
+            int[] pixels = new int[size * size];
+            for (int y = 0; y < size; y++) {
+                for (int x = 0; x < size; x++) {
+                    pixels[y * size + x] = code.get(x, y) ? Color.BLACK : Color.WHITE;
+                }
+            }
+            ImageView image = new ImageView(this);
+            image.setImageBitmap(Bitmap.createBitmap(pixels, size, size, Bitmap.Config.ARGB_8888));
+            image.setContentDescription("Telefon kumandası bağlantı karekodu");
+            panel.addView(image, size, size);
+        } catch (WriterException error) {
+            android.util.Log.w("Serula", "Karekod oluşturulamadı", error);
+        }
+        TextView hint = new TextView(this);
+        hint.setGravity(Gravity.CENTER);
+        hint.setText("Aynı ağdaki telefonun kamerasıyla karekodu okut veya bu adresi aç:\n"
+            + url + "\nİlk bağlantıyı TV’de onayla.");
+        panel.addView(hint);
+        codeDialog = new AlertDialog.Builder(this).setTitle("Telefon Kumandası")
+            .setView(panel)
             .setPositiveButton("Tamam", null)
             .setNegativeButton("Telefonu unut", (d,w) -> {
                 if (remote != null) remote.forget();
                 if (pairingDialog != null) { pairingDialog.dismiss(); pairingDialog = null; }
                 cursor.setVisibility(View.GONE);
                 message("Kayıtlı telefonun bağlantısı kaldırıldı.");
-            }).show();
+            }).create();
+        codeDialog.setOnDismissListener(d -> { if (codeDialog == d) codeDialog = null; });
+        codeDialog.show();
+    }
+
+    private void closeCode() {
+        if (codeDialog != null) { codeDialog.dismiss(); codeDialog = null; }
     }
 
     private void confirmPhone(String token) {
         if (remote == null) return;
+        closeCode();
         RemoteServer server = remote;
         if (pairingDialog != null) pairingDialog.dismiss();
         AlertDialog dialog = new AlertDialog.Builder(this).setTitle("Telefon bağlantısı")
@@ -522,6 +568,7 @@ public final class MainActivity extends Activity {
     }
 
     private void stopRemote() {
+        closeCode();
         if (remote != null) { remote.stop(); remote = null; }
         remoteHost = null;
         if (pairingDialog != null) { pairingDialog.dismiss(); pairingDialog = null; }
@@ -560,6 +607,7 @@ public final class MainActivity extends Activity {
     private void command(String cmd, String value) {
         switch (cmd) {
             case "pair_request": confirmPhone(value); break;
+            case "remote_opened": closeCode(); break;
             case "paired":
                 if (remote == null) return;
                 if (pairingDialog != null) { pairingDialog.dismiss(); pairingDialog = null; }
@@ -640,7 +688,15 @@ public final class MainActivity extends Activity {
         if (requestCode == AppUpdater.INSTALL_PERMISSION_REQUEST) updater.permissionResult();
     }
 
+    @Override protected void onStart() {
+        super.onStart();
+        foreground = true;
+        ensureRemote();
+        if (remote != null && showStartupCode) showCode();
+    }
+
     @Override protected void onStop() {
+        foreground = false;
         saveProgress();
         if (player != null) player.pause();
         super.onStop();
